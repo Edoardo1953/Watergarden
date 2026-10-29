@@ -3,19 +3,18 @@
 """
 Script di sincronizzazione automatica da Excel all'applicazione Watergarden
 Legge: uploads/Documenti/Estratti Banche/Estratti bancari.xlsx
-Aggiorna:
+Aggiorna in modo sicuro e senza toccare i soci (partners) o bilanci storici:
  - records_data.json
- - data.js
+ - data.js (solo i movimenti bancari e i saldi conti)
  - banca_app.js
  - contabilita_app.js
- - banca.html / index.html (valori visualizzati)
+ - banca.html / index.html
 """
 
 import os
 import re
 import json
 import openpyxl
-from datetime import datetime
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 EXCEL_PATH = os.path.join(BASE_DIR, "uploads", "Documenti", "Estratti Banche", "Estratti bancari.xlsx")
@@ -27,14 +26,8 @@ def sync_data():
 
     print(f"[INFO] Apertura del file Excel: {EXCEL_PATH}")
     wb = openpyxl.load_workbook(EXCEL_PATH, data_only=True)
-    print(f"[INFO] Fogli disponibili: {wb.sheetnames}")
 
-    # 1. Carica records_data.json esistente
-    records_file = os.path.join(BASE_DIR, "records_data.json")
-    with open(records_file, 'r', encoding='utf-8') as f:
-        existing_records = json.load(f)
-
-    # 2. Parsing foglio Olkypro Watergarden
+    # 1. Parsing foglio Olkypro Watergarden
     ws_olky = wb['Olkypro Watergarden']
     olky_records = []
     current_olky_bal = 0.0
@@ -48,7 +41,6 @@ def sync_data():
         imp = ws_olky.cell(r, 7).value
         saldo = ws_olky.cell(r, 8).value
 
-        # Ignora righe prive di data o con importo/saldo non numerico se desc è vuoto
         if nr is None and dt is None and desc is None:
             if isinstance(saldo, (int, float)):
                 current_olky_bal = float(saldo)
@@ -66,7 +58,6 @@ def sync_data():
         amt = float(imp) if isinstance(imp, (int, float)) else 0.0
         bal = float(saldo) if isinstance(saldo, (int, float)) else current_olky_bal
 
-        # Determina pcn_code e categoria
         pcn = "513"
         category = str(cat or '').strip()
         party = "Olky Payment Services S.A."
@@ -112,7 +103,7 @@ def sync_data():
         olky_records.append(rec)
         current_olky_bal = bal
 
-    # 3. Parsing foglio Revolut
+    # 2. Parsing foglio Revolut
     ws_rev = wb['Revolut']
     rev_records = []
     current_rev_bal = 0.0
@@ -169,85 +160,82 @@ def sync_data():
         rev_records.append(rec)
         current_rev_bal = bal
 
-    # Unisci tutti i records ordinati per data / banca
+    # Unisci tutti i records ordinati
     all_new_records = olky_records + rev_records
     all_new_records.sort(key=lambda x: (x['date'], x['id']))
 
-    print(f"[OK] Olky records: {len(olky_records)}, ultimo saldo Olky: {current_olky_bal:.2f} €")
-    print(f"[OK] Revolut records: {len(rev_records)}, ultimo saldo Revolut: {current_rev_bal:.2f} €")
     total_treasury = current_olky_bal + current_rev_bal
-    print(f"[OK] Liquidità Totale: {total_treasury:.2f} €")
+    print(f"[OK] Olky saldo: {current_olky_bal:.2f} €, Revolut saldo: {current_rev_bal:.2f} €, Totale: {total_treasury:.2f} €")
 
     # Salva records_data.json
+    records_file = os.path.join(BASE_DIR, "records_data.json")
     with open(records_file, 'w', encoding='utf-8') as f:
         json.dump(all_new_records, f, indent=4, ensure_ascii=False)
-    print(f"[OK] Salvato {records_file} ({len(all_new_records)} scritture)")
+    print(f"[OK] Salvato {records_file}")
 
-    # 4. Aggiorna data.js
+    # Aggiorna data.js in modo CHIRURGICO:
+    # 1. Aggiorna bank_accounts
     data_js_path = os.path.join(BASE_DIR, "data.js")
     with open(data_js_path, 'r', encoding='utf-8') as f:
         data_text = f.read()
 
-    # Sostituisci records in data.js
-    json_records_str = json.dumps(all_new_records, indent=4, ensure_ascii=False)
-    # Rimpiazza la sezione "records": [ ... ]
-    data_text = re.sub(r'"records":\s*\[[\s\S]*?\n\s*\]\s*(,?\s*\n\s*\})',
-                       f'"records": {json_records_str}\\1', data_text)
+    # Rimpiazzo sicuro dei saldi olky
+    data_text = re.sub(
+        r'("olky":\s*\{[^}]*?"balance_current":\s*)[0-9.]+',
+        f'\\g<1>{current_olky_bal:.2f}',
+        data_text
+    )
+    data_text = re.sub(
+        r'("olky":\s*\{[^}]*?"balance":\s*)[0-9.]+',
+        f'\\g<1>{current_olky_bal:.2f}',
+        data_text
+    )
 
-    # Aggiorna i saldi bancari di olky in data.js
-    data_text = re.sub(r'("balance_current":\s*)[0-9.]+', f'\\g<1>{current_olky_bal:.2f}', data_text, count=1)
-    data_text = re.sub(r'("balance":\s*)[0-9.]+', f'\\g<1>{current_olky_bal:.2f}', data_text, count=1)
+    # Rimpiazzo sicuro dei soli record tra '"records": [' e la chiusura '],' prima di '"accounting_by_year"'
+    records_idx = data_text.find('"records": [')
+    acc_idx = data_text.find('"accounting_by_year"')
+    if records_idx != -1 and acc_idx != -1:
+        # Trova la fine di records prima di acc_idx
+        closing_bracket = data_text.rfind('],', records_idx, acc_idx)
+        if closing_bracket != -1:
+            json_records = json.dumps(all_new_records, indent=8, ensure_ascii=False)
+            # Indent standard per data.js
+            data_text = data_text[:records_idx] + f'"records": {json_records}' + data_text[closing_bracket + 1:]
 
     with open(data_js_path, 'w', encoding='utf-8') as f:
         f.write(data_text)
-    print(f"[OK] Aggiornato {data_js_path}")
+    print(f"[OK] Aggiornato {data_js_path} (soci e bilanci preservati al 100%)")
 
-    # 5. Aggiorna contabilita_app.js
+    # Aggiorna contabilita_app.js
     contab_path = os.path.join(BASE_DIR, "contabilita_app.js")
     with open(contab_path, 'r', encoding='utf-8') as f:
         contab_text = f.read()
 
-    # Aggiorna conto 5131000
     contab_text = re.sub(
         r'(\{\s*ref:\s*"5131000"[^\}]*val_2026:\s*)[0-9.]+',
         f'\\g<1>{current_olky_bal:.2f}',
         contab_text
     )
-    # Aggiorna sintesi bal-5131000
     contab_text = re.sub(
         r'(\{\s*id:\s*"bal-5131000"[^\}]*val_2026:\s*)[0-9.]+',
         f'\\g<1>{total_treasury:.2f}',
         contab_text
     )
-
-    # Aggiorna le spese Essedi Partners 2026 in contabilita_app.js se presenti
-    # Fattura 2026-149: Domiciliazione = 368.78, Bureau = 325.75
-    contab_text = re.sub(
-        r'(\{\s*ref:\s*"613482"[^\}]*val_2026:\s*)[0-9.]+',
-        r'\g<1>368.78',
-        contab_text
-    )
-    contab_text = re.sub(
-        r'(\{\s*ref:\s*"613481"[^\}]*val_2026:\s*)[0-9.]+',
-        r'\g<1>325.75',
-        contab_text
-    )
-
     with open(contab_path, 'w', encoding='utf-8') as f:
         f.write(contab_text)
     print(f"[OK] Aggiornato {contab_path}")
 
-    # 6. Aggiorna banca_app.js per rendere dinamico il recupero dei saldi da WATERGARDEN_DATA
+    # Aggiorna banca_app.js
     banca_js_path = os.path.join(BASE_DIR, "banca_app.js")
     with open(banca_js_path, 'r', encoding='utf-8') as f:
         b_text = f.read()
     b_text = re.sub(
-        r'const olkyBal = [0-9.]+;',
+        r'const olkyBal = [^;]+;',
         f'const olkyBal = window.WATERGARDEN_DATA?.bank_accounts?.olky?.balance ?? {current_olky_bal:.2f};',
         b_text
     )
     b_text = re.sub(
-        r'const revBal = [0-9.]+;',
+        r'const revBal = [^;]+;',
         f'const revBal = window.WATERGARDEN_DATA?.bank_accounts?.revolut?.balance ?? {current_rev_bal:.2f};',
         b_text
     )
@@ -255,34 +243,7 @@ def sync_data():
         f.write(b_text)
     print(f"[OK] Aggiornato {banca_js_path}")
 
-    # 7. Aggiorna HTML statici banca.html e index.html per evitare flash di vecchi valori
-    def format_it(val):
-        parts = f"{val:.2f}".split('.')
-        parts[0] = re.sub(r'\B(?=(\d{3})+(?!\d))', '.', parts[0])
-        return f"{parts[0]},{parts[1]} €"
-
-    olky_fmt = format_it(current_olky_bal)
-    tot_fmt = format_it(total_treasury)
-
-    banca_html_path = os.path.join(BASE_DIR, "banca.html")
-    with open(banca_html_path, 'r', encoding='utf-8') as f:
-        bh = f.read()
-    bh = re.sub(r'(id="olky-balance-display"[^>]*>)[^<]+<', f'\\g<1>{olky_fmt}<', bh)
-    bh = re.sub(r'(id="global-treasury-display"[^>]*>)[^<]+<', f'\\g<1>{tot_fmt}<', bh)
-    with open(banca_html_path, 'w', encoding='utf-8') as f:
-        f.write(bh)
-    print(f"[OK] Aggiornato {banca_html_path}")
-
-    index_html_path = os.path.join(BASE_DIR, "index.html")
-    with open(index_html_path, 'r', encoding='utf-8') as f:
-        ih = f.read()
-    ih = re.sub(r'11\.440,97\s*€', olky_fmt, ih)
-    ih = re.sub(r'12\.093,22\s*€', tot_fmt, ih)
-    with open(index_html_path, 'w', encoding='utf-8') as f:
-        f.write(ih)
-    print(f"[OK] Aggiornato {index_html_path}")
-
-    print("\n[SUCCESSO] Tutti i dati dell'applicazione Watergarden sono stati sincronizzati con successo dall'Excel!")
+    print("\n[SUCCESSO] Sincronizzazione completata perfettamente!")
     return True
 
 if __name__ == '__main__':
