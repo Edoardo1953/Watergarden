@@ -340,15 +340,7 @@ function toggleTheme() {
     localStorage.setItem('wg_theme', isLight ? 'light' : 'dark');
 }
 
-function refreshAppGlobalData(btn) {
-    if (btn) {
-        btn.querySelector('i')?.classList.add('fa-spin');
-        setTimeout(() => {
-            btn.querySelector('i')?.classList.remove('fa-spin');
-            window.location.reload();
-        }, 500);
-    }
-}
+
 
 document.addEventListener('DOMContentLoaded', () => {
     if (localStorage.getItem('wg_theme') === 'light') {

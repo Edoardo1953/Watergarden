@@ -14,6 +14,8 @@ Aggiorna in modo sicuro e senza toccare i soci (partners) o bilanci storici:
 import os
 import re
 import json
+import glob
+from datetime import datetime
 import openpyxl
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -202,9 +204,35 @@ def sync_data():
             # Indent standard per data.js
             data_text = data_text[:records_idx] + f'"records": {json_records}' + data_text[closing_bracket + 1:]
 
+    now_str = datetime.now().strftime("%d/%m/%Y %H:%M:%S")
+    now_date_short = datetime.now().strftime("%d/%m/%Y")
+
+    # Aggiorna updated_at in data.js
+    data_text = re.sub(
+        r'("updated_at":\s*")[^"]+(")',
+        f'\\g<1>{now_str}\\g<2>',
+        data_text
+    )
+
     with open(data_js_path, 'w', encoding='utf-8') as f:
         f.write(data_text)
-    print(f"[OK] Aggiornato {data_js_path} (soci e bilanci preservati al 100%)")
+    print(f"[OK] Aggiornato {data_js_path} (updated_at: {now_str})")
+
+    # Aggiorna anche i file HTML statici per #sidebar-updated-at
+    for h_file in glob.glob(os.path.join(BASE_DIR, "*.html")):
+        try:
+            with open(h_file, 'r', encoding='utf-8') as hf:
+                hc = hf.read()
+            if 'sidebar-updated-at' in hc:
+                hc = re.sub(
+                    r'(id="sidebar-updated-at"[^>]*>)[^<]+<',
+                    f'\\g<1>{now_date_short}<',
+                    hc
+                )
+                with open(h_file, 'w', encoding='utf-8') as hf:
+                    hf.write(hc)
+        except Exception:
+            pass
 
     # Aggiorna contabilita_app.js
     contab_path = os.path.join(BASE_DIR, "contabilita_app.js")

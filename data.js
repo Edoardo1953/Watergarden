@@ -24,7 +24,7 @@ window.WATERGARDEN_DATA = {
         "registered_office": "26, Boulevard Royal, L-2449 Luxembourg",
         "office_c_o": "c/o ESSEDI PARTNERS SA - Luxembourg",
         "gerance": "TUBIA Edoardo, STERZI Marco, TOSCANO Franco & VIGNOLLE Giorgio (Administrateurs)",
-        "updated_at": "17/10/2026 18:45:00"
+        "updated_at": "29/10/2026 20:35:27"
     },
 
     "bank_accounts": {

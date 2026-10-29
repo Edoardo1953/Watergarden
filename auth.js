@@ -1251,11 +1251,58 @@ function updateSidebarPinUI() {
     }
 }
 
+function updateSidebarDateDisplay() {
+    const el = document.getElementById('sidebar-updated-at');
+    if (!el) return;
+    if (window.WATERGARDEN_DATA && window.WATERGARDEN_DATA.company && window.WATERGARDEN_DATA.company.updated_at) {
+        el.textContent = window.WATERGARDEN_DATA.company.updated_at.split(' ')[0];
+    }
+}
+
+async function refreshAppGlobalData(btn) {
+    const icon = btn?.querySelector('i');
+    if (icon) icon.classList.add('fa-spin');
+
+    // Crea un piccolo banner di notifica discreto
+    let toast = document.getElementById('wg-sync-toast');
+    if (!toast) {
+        toast = document.createElement('div');
+        toast.id = 'wg-sync-toast';
+        toast.style.cssText = 'position:fixed;bottom:24px;right:24px;background:#0f172a;color:#f8fafc;padding:12px 20px;border-radius:10px;box-shadow:0 10px 25px rgba(0,0,0,0.3);z-index:99999;font-size:0.9rem;display:flex;align-items:center;gap:10px;border:1px solid #334155;transition:all 0.3s ease;';
+        document.body.appendChild(toast);
+    }
+    toast.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-cyan"></i> Sincronizzazione file Excel in corso...';
+    toast.style.display = 'flex';
+
+    try {
+        // Tentativo di chiamata al server locale se attivo
+        const resp = await fetch('/api/sync-excel', { method: 'POST', cache: 'no-cache' });
+        if (resp.ok) {
+            const data = await resp.json();
+            toast.innerHTML = '<i class="fa-solid fa-circle-check text-emerald"></i> ' + (data.message || 'Dati sincronizzati con successo!');
+            setTimeout(() => {
+                window.location.reload();
+            }, 600);
+            return;
+        }
+    } catch (e) {
+        // Server API non raggiungibile (es. aperto via file:// o GitHub Pages)
+    }
+
+    toast.innerHTML = '<i class="fa-solid fa-rotate text-blue"></i> Ricaricamento dati...';
+    setTimeout(() => {
+        if (icon) icon.classList.remove('fa-spin');
+        window.location.reload();
+    }, 500);
+}
+window.refreshAppGlobalData = refreshAppGlobalData;
+
 function setupWatergardenAuthUI() {
     initResponsiveSidebarToggle();
     initSidebarVisibility();
     initTopbarUserBadge();
     applyReadOnlyEnforcement();
+    updateSidebarDateDisplay();
 }
 
 if (document.readyState === 'loading') {

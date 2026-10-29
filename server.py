@@ -91,9 +91,34 @@ class WatergardenHandler(http.server.SimpleHTTPRequestHandler):
     def do_GET(self):
         if self.path == '/':
             self.path = '/index.html'
+        elif self.path.startswith('/api/sync-excel'):
+            self.handle_sync_excel()
+            return
         super().do_GET()
 
+    def handle_sync_excel(self):
+        try:
+            import sync_excel
+            success = sync_excel.sync_data()
+            self.send_response(200 if success else 500)
+            self.send_header('Content-Type', 'application/json; charset=utf-8')
+            self.send_header('Access-Control-Allow-Origin', '*')
+            self.end_headers()
+            self.wfile.write(json.dumps({
+                "success": bool(success),
+                "message": "Sincronizzazione completata con successo dall'Excel!" if success else "Errore nella sincronizzazione"
+            }).encode('utf-8'))
+        except Exception as e:
+            self.send_response(500)
+            self.send_header('Content-Type', 'application/json; charset=utf-8')
+            self.send_header('Access-Control-Allow-Origin', '*')
+            self.end_headers()
+            self.wfile.write(json.dumps({"success": False, "error": str(e)}).encode('utf-8'))
+
     def do_POST(self):
+        if self.path.startswith('/api/sync-excel'):
+            self.handle_sync_excel()
+            return
         if self.path.startswith('/api/save-record'):
             try:
                 content_length = int(self.headers.get('Content-Length', 0))
