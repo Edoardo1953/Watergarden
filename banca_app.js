@@ -54,8 +54,8 @@ function populateCategoryFilter() {
 }
 
 function updateBankKPIs(recordsToSummarize = bankRecords) {
-    const olkyBal = 11440.97;
-    const revBal = 652.25;
+    const olkyBal = window.WATERGARDEN_DATA?.bank_accounts?.olky?.balance ?? 4600.29;
+    const revBal = window.WATERGARDEN_DATA?.bank_accounts?.revolut?.balance ?? 652.25;
     let totalEntrees = 0;
     let totalSorties = 0;
 

@@ -91,7 +91,7 @@ const COMPTA_DRILLDOWN_DB = {
         { ref: "42288", desc: "Créance à plus d'un an (> 1 an) - Franco Toscano (100.000 BRL)", tiers: "Franco Toscano", val_2024: 30000.00, val_2025: 30000.00, val_2026: 30000.00, note: "Autre créance à long terme (> 1 an) - prêt 100.000 BRL" }
     ],
     "actif_banque_olky": [
-        { ref: "5131000", desc: "Solde Compte Courant Olky Pay EUR (LU54 6060 0020 0000 3393)", tiers: "Olky Pay Luxembourg", val_2024: 31888.53, val_2025: 19156.88, val_2026: 11440.97, note: "Relevé bancaire officiel eCDF & extraits" },
+        { ref: "5131000", desc: "Solde Compte Courant Olky Pay EUR (LU54 6060 0020 0000 3393)", tiers: "Olky Pay Luxembourg", val_2024: 31888.53, val_2025: 19156.88, val_2026: 4600.29, note: "Relevé bancaire officiel eCDF & extraits" },
         { ref: "5132000", desc: "Solde Compte Courant Revolut Business EUR (LT92 3250 0340 9644 5618)", tiers: "Revolut Bank UAB", val_2024: 0.00, val_2025: 0.00, val_2026: 652.25, note: "Compte ouvert en mars 2026 (Revolut Bank UAB)" }
     ],
 
@@ -180,10 +180,10 @@ const COMPTA_DRILLDOWN_DB = {
 
     // PERTES & PROFITS (P&L)
     "pp_charges_externes": [
-        { ref: "613482", desc: "Frais de domiciliation siège social (26, Bd Royal c/o ESSEDI - Fatt. 2025317)", tiers: "ESSEDI Partners SA", val_2024: 368.77, val_2025: 368.78, val_2026: 0.00, note: "Convention domiciliation (imponibile 315,19 € + TVA 17% 53,58 €)" },
+        { ref: "613482", desc: "Frais de domiciliation siège social (26, Bd Royal c/o ESSEDI - Fatt. 2025317)", tiers: "ESSEDI Partners SA", val_2024: 368.77, val_2025: 368.78, val_2026: 368.78, note: "Convention domiciliation (imponibile 315,19 € + TVA 17% 53,58 €)" },
         { ref: "61333", desc: "Frais bancaires Olky Pay & Revolut Business", tiers: "Olky & Revolut", val_2024: 439.80, val_2025: 368.77, val_2026: 448.38, note: "Commissions de tenue de compte & flux" },
         { ref: "61348", desc: "Services comptables et administratifs (ESSEDI - Fatt. 2025317)", tiers: "ESSEDI Partners SA", val_2024: 6146.16, val_2025: 6146.16, val_2026: 5773.48, note: "Services comptables & fiduciaire (imponibile 5.253,13 € + TVA 17% 893,02 €)" },
-        { ref: "613481", desc: "Frais de Bureau (ESSEDI - Fatt. 2025317)", tiers: "ESSEDI Partners SA", val_2024: 0.00, val_2025: 325.75, val_2026: 0.00, note: "Frais de bureau & fournitures (imponibile 278,42 € + TVA 17% 47,32 €)" },
+        { ref: "613481", desc: "Frais de Bureau (ESSEDI - Fatt. 2025317)", tiers: "ESSEDI Partners SA", val_2024: 0.00, val_2025: 325.75, val_2026: 325.75, note: "Frais de bureau & fournitures (imponibile 278,42 € + TVA 17% 47,32 €)" },
         { ref: "61514", desc: "Cadeaux à la clientèle (Gifts to customers)", tiers: "Fournisseur Cadeaux", val_2024: 0.00, val_2025: 350.00, val_2026: 0.00, note: "Marketing et cadeaux d'affaires (OLKY-2025-133 & 134: 250 € + 100 €)" },
         { ref: "618700", desc: "Cotisations professionnelles Chambre de Commerce", tiers: "Chambre de Commerce Lux", val_2024: 350.00, val_2025: 350.00, val_2026: 350.00, note: "Cotisation annuelle légale" },
         { ref: "618800", desc: "Frais administratifs et publications officielles RCSL", tiers: "LBR / RCSL", val_2024: 325.75, val_2025: 3.84, val_2026: 24.40, note: "Extraits et dépôts statutaires" }
@@ -1780,7 +1780,7 @@ function renderBalanceTable() {
         { id: "bal-421100", code: "421100", label: "Dettes envers administrateurs et dirigeants", drill: "bal_421100", type: "credit", val_2024: 133280.11, val_2025: 133280.11, val_2026: 133280.11 },
         { id: "bal-421300", code: "421300", label: "Dettes pour primes statutaires associées (Droits préférentiels)", drill: "bal_421300", type: "credit", val_2024: 85008.00, val_2025: 110054.03, val_2026: 110054.03 },
         { id: "bal-45222", code: "45222", label: "Dettes à long terme envers associés (Fusion LRD & Prêts)", drill: "bal_45222", type: "credit", val_2024: 774676.31, val_2025: 774676.31, val_2026: 774676.31 },
-        { id: "bal-5131000", code: "5131000", label: "Avoirs en banques : Olky Pay EUR + Revolut Business EUR", drill: "bal_5131000", type: "debit", val_2024: 31888.53, val_2025: 19156.88, val_2026: 12093.22 }
+        { id: "bal-5131000", code: "5131000", label: "Avoirs en banques : Olky Pay EUR + Revolut Business EUR", drill: "bal_5131000", type: "debit", val_2024: 31888.53, val_2025: 19156.88, val_2026: 5252.54 }
     ];
 
     tbody.innerHTML = accounts.map(acc => {

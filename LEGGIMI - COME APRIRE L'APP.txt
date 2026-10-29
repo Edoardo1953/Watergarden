@@ -27,6 +27,19 @@ COME APRIRE L'APPLICAZIONE (NESSUNA INSTALLAZIONE RICHIESTA):
    Quando hai finito, ti basta chiudere la finestra.
 
 ======================================================================
+   COME AGGIORNARE L'APP QUANDO MODIFICHI IL FILE EXCEL
+======================================================================
+Se aggiungi nuove registrazioni nel file Excel (es. "Estratti bancari.xlsx"
+con i fogli Olkypro, Revolut o DataBase):
+
+1. Salva e chiudi il file Excel.
+2. Fai doppio clic su:
+   👉 Aggiorna Dati da Excel.bat
+3. In un istante i saldi e le scritture vengono integrati nell'app.
+4. Ricarica la pagina dell'app nel browser (tasto F5 oppure il
+   pulsante "Actualiser" nella barra laterale sinistra).
+
+======================================================================
    CREDENZIALI DI ACCESSO (se il blocco password viene attivato)
 ======================================================================
 Di default l'applicazione si apre direttamente senza richiedere login
