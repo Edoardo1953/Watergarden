@@ -17,8 +17,8 @@ const DEFAULT_OFFICIAL_VIDEOS = [
         title: 'SPA Sombra 01',
         filename: 'SPA Sombra 01.mp4',
         format: 'MP4 16:9 • Orizzontale',
-        duration: '03:40',
-        size: '155.4 MB',
+        duration: '01:05',
+        size: '8.3 MB',
         thumb: 'uploads/Loghi/Logo Sombra palma.png',
         src: 'uploads/Documenti/Media/SPA%20Sombra%2001.mp4',
         description: 'Video ufficiale in alta risoluzione SPA Sombra Resort & Centro Benessere.'
@@ -31,7 +31,7 @@ const DEFAULT_OFFICIAL_VIDEOS = [
         filename: 'SPA Sombra Floresta 12.2024.MP4',
         format: 'MP4 9:16 • Verticale Reel',
         duration: '00:18',
-        size: '8.2 MB',
+        size: '4.6 MB',
         thumb: 'uploads/Loghi/Logo Sombra palma.png',
         src: 'uploads/Documenti/Media/SPA%20Sombra%20Floresta%2012.2024.MP4',
         description: 'Video Reel verticale girato all\'ingresso dello SPA Sombra Floresta a Praia de Pipa.'
@@ -43,8 +43,8 @@ const DEFAULT_OFFICIAL_VIDEOS = [
         title: 'Sombra Floresta Resort',
         filename: 'Sombra Floresta.mp4',
         format: 'MP4 16:9 • Orizzontale',
-        duration: '02:15',
-        size: '61.5 MB',
+        duration: '00:30',
+        size: '4.7 MB',
         thumb: 'uploads/Loghi/Logo Sombra palma.png',
         src: 'uploads/Documenti/Media/Sombra%20Floresta.mp4',
         description: 'Panoramica video di Sombra Floresta Resort a Praia de Pipa.'
@@ -240,32 +240,6 @@ const SOMBRA_MEDIA_DATA = {
             src: 'uploads/Documenti/NEW%20Pr%C3%A9sentation%20structure%20Br%C3%A9sil.pdf',
             thumb: 'uploads/Loghi/Logo Sombra palma.png',
             description: 'Documento ufficiale sulla struttura societaria in Brasile (ArcoIris Ltda) e sull\'attivo alberghiero Sombra SPA Resort.'
-        },
-        {
-            id: 'pres-2',
-            type: 'pdf',
-            orientation: 'horizontal',
-            title: 'Sombra Floresta SPA Resort - Master Presentation 2026',
-            filename: 'Sombra_Floresta_Resort_Deck_2026.pdf',
-            format: 'PDF Slide Deck • Orizzontale',
-            pages: '24 Slide',
-            size: '3.4 MB',
-            src: 'uploads/Documenti/NEW%20Pr%C3%A9sentation%20structure%20Br%C3%A9sil.pdf',
-            thumb: 'uploads/Loghi/Logo Sombra palma.png',
-            description: 'Presentazione commerciale con planimetrie delle suite, servizi esclusivi, tariffe e gallery fotografica completa.'
-        },
-        {
-            id: 'pres-3',
-            type: 'pdf',
-            orientation: 'horizontal',
-            title: 'Yeu SPA Pipa - Menu Trattamenti & Benessere Esotico',
-            filename: 'Yeu_SPA_Menu_Trattamenti_2026.pdf',
-            format: 'PDF Brochure • Orizzontale',
-            pages: '8 Slide',
-            size: '1.8 MB',
-            src: 'uploads/Documenti/NEW%20Pr%C3%A9sentation%20structure%20Br%C3%A9sil.pdf',
-            thumb: 'uploads/Loghi/YEU LOGOS/logo-horizontal-completa.png',
-            description: 'Catalogo esclusivo dei rituali di rigenerazione fisica e mentale, aromaterapia e massaggi balinesi.'
         }
     ]
 };
@@ -381,18 +355,34 @@ function loadSombraSavedMedia() {
             'SPA Sombra Floresta 12.2024.MP4': 'uploads/Documenti/Media/SPA%20Sombra%20Floresta%2012.2024.MP4',
             'Sombra Floresta.mp4': 'uploads/Documenti/Media/Sombra%20Floresta.mp4'
         };
+        const localKnownSizes = {
+            'SPA Sombra 01.mp4': '8.3 MB',
+            'SPA Sombra Floresta 12.2024.MP4': '4.6 MB',
+            'Sombra Floresta.mp4': '4.7 MB'
+        };
+        const localKnownDurations = {
+            'SPA Sombra 01.mp4': '01:05',
+            'SPA Sombra Floresta 12.2024.MP4': '00:18',
+            'Sombra Floresta.mp4': '00:30'
+        };
 
         const saved = localStorage.getItem('watergarden_sombra_media_v1');
         if (saved) {
             const parsed = JSON.parse(saved);
 
             if (parsed.videos && Array.isArray(parsed.videos)) {
-                // Ripara eventuali percorsi con blob scaduti
+                // Ripara eventuali percorsi con blob scaduti e aggiorna dimensioni/durate compresse
                 parsed.videos.forEach(v => {
                     if (localKnownPaths[v.filename]) {
                         v.src = localKnownPaths[v.filename];
                     } else if (v.src && v.src.startsWith('blob:')) {
                         v.src = `uploads/Documenti/Media/${encodeURIComponent(v.filename)}`;
+                    }
+                    if (localKnownSizes[v.filename]) {
+                        v.size = localKnownSizes[v.filename];
+                    }
+                    if (localKnownDurations[v.filename]) {
+                        v.duration = localKnownDurations[v.filename];
                     }
                 });
                 // Filtra eliminando RIGOROSAMENTE qualsiasi video cancellato
@@ -425,6 +415,12 @@ function loadSombraSavedMedia() {
             }
 
             if (parsed.presentazioni && Array.isArray(parsed.presentazioni)) {
+                const obsoletePlaceholderPres = new Set([
+                    'pres-2',
+                    'pres-3',
+                    'sombra_floresta_resort_deck_2026.pdf',
+                    'yeu_spa_menu_trattamenti_2026.pdf'
+                ]);
                 parsed.presentazioni.forEach(p => {
                     if (!p.thumb || p.thumb.includes('marca nova') || p.thumb.includes('trasparente')) {
                         p.thumb = 'uploads/Loghi/Logo Sombra palma.png';
@@ -433,10 +429,15 @@ function loadSombraSavedMedia() {
                         p.orientation = 'horizontal';
                     }
                 });
-                // Filtra eliminando RIGOROSAMENTE qualsiasi presentazione cancellata
-                SOMBRA_MEDIA_DATA.presentazioni = parsed.presentazioni.filter(p => 
-                    !deletedKeys.has(String(p.id)) && !deletedKeys.has(String(p.filename || '').toLowerCase().trim())
-                );
+                // Filtra eliminando eventuali segnaposto obsoleti e qualsiasi presentazione cancellata
+                SOMBRA_MEDIA_DATA.presentazioni = parsed.presentazioni.filter(p => {
+                    const pid = String(p.id);
+                    const pfile = String(p.filename || '').toLowerCase().trim();
+                    return !obsoletePlaceholderPres.has(pid) &&
+                        !obsoletePlaceholderPres.has(pfile) &&
+                        !deletedKeys.has(pid) &&
+                        !deletedKeys.has(pfile);
+                });
             }
         } else {
             // Primo accesso assoluto (nessun dato in localStorage): applica eventuali chiavi cancellate ai dati predefiniti

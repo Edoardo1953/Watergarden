@@ -1,4 +1,9 @@
 *.zip
 *.mp4
+*.MP4
+uploads/Documenti/Media/_originals/
+!uploads/Documenti/Media/SPA Sombra 01.mp4
+!uploads/Documenti/Media/Sombra Floresta.mp4
+!uploads/Documenti/Media/SPA Sombra Floresta 12.2024.MP4
 __pycache__/
 *.pyc
